@@ -1,4 +1,5 @@
 ---
+published: false
 thumbnail: images/postImages/2021-08-25-Cactus.jpg
 ---
 I've been reading "12 Rules for Life" by Jordan Peterson in which he presents some valuable principles for helping navigate life's challenges and experiences. I'm still in the middle of it (or really the beginning...) but the first rule has already mentioned some interesting principles.
