@@ -12,9 +12,22 @@ section{min-width:0}
 #strip [aria-current]{background:var(--green);color:white}
 #pages small{display:block;text-align:center}
 @media(max-width:900px){#pages{width:90vw}#pages .row>*{padding:8px 5px;font-size:12px}}
+
+#bar{margin:0 0 18px;flex-wrap:wrap}#projectName{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reconnect{background:#fff1db;padding:14px;border-radius:12px;margin-bottom:16px}#missing{margin:0 0 8px;overflow-wrap:anywhere}
+dialog{border:none;border-radius:18px;width:min(520px,95vw);color:inherit;padding:24px}dialog::backdrop{background:#112d265e}
+dialog .row{flex-wrap:wrap}#library{margin:18px 0;max-height:42vh;overflow:auto}
+#library .row{margin:6px 0}#library button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}#clear,#library button:last-child{color:#9a4126}
 </style>
 <header><i></i><b>Fourfold</b><button id=undo class=push title="⌘Z / Ctrl+Z">↶ Undo</button><button id=redo title="⌘Shift+Z / Ctrl+Shift+Z">↷ Redo</button><button id=folder>Open folder</button><button id=add>＋ Add photos</button><button id=zip class=main disabled>↓ Export all</button></header>
-<div class=wrap><div class=row><h1>Photo prints</h1><small class=push>4 × 6″ paper &nbsp; / &nbsp; 4 photos per print</small></div>
+<div class=wrap><div id=bar class=row><button id=projects>Projects ▾</button><strong id=projectName>Untitled</strong><small id=saved class=push>Opening…</small></div>
+<div id=reconnect hidden><p id=missing></p><button id=permit>Allow folder access</button> <button id=chooseDir>Reconnect folder</button> <button id=chooseFiles>Reconnect files</button>
+<input hidden type=file id=sourceDir webkitdirectory multiple><input hidden type=file id=sourceFiles multiple></div>
+<dialog id=panel><div class=row><h2>Local projects</h2><button class=push id=close>Close</button></div>
+<p>Saved in this browser only. Imported photos use small previews and file references. Keep the originals for printing. Pasted screenshots are saved in full. Clearing site data removes these projects.</p>
+<div class=row><button class=main id=new>＋ New project</button><button id=rename>Rename current</button></div>
+<div id=library></div><div class=row><small id=total></small><button class=push id=clear>Clear all projects</button></div></dialog>
+<div class=row><h1>Photo prints</h1><small class=push>4 × 6″ paper &nbsp; / &nbsp; 4 photos per print</small></div>
 <main><aside><div class=row><h2>Photos</h2><small class=push id=count>0</small></div>
 <input type=file hidden multiple id=files accept="image/*,.heic,.heif"><input type=file hidden multiple webkitdirectory id=dir>
 <button id=drop>＋<br><br>Drop photos or a folder<br><small>Click to browse or paste<br>⌘V / Ctrl+V</small></button>
@@ -22,7 +35,7 @@ section{min-width:0}
 <section><nav id=pages aria-label="Sheet navigation" hidden>
 <div class=row><button id=back>← Previous</button><select aria-label="Jump to sheet" id=jump></select><button id=forward>Next →</button></div>
 <div id=strip></div><small>Shift + ← / → to change sheets</small></nav>
-<canvas id=paper width=1800 height=1200 aria-label="Print preview"></canvas><div class=row id=nav><button title="Previous photo" id=prev>‹</button><small id=position>Sample print</small><button title="Next photo" id=next>›</button></div>
+<canvas id=paper width=1260 height=840 aria-label="Print preview"></canvas><div class=row id=nav><button title="Previous photo" id=prev>‹</button><small id=position>Sample print</small><button title="Next photo" id=next>›</button></div>
 <small id=hint>Select a photo to edit</small><details style="width:90%;max-width:420px"><summary style="cursor:pointer">Adjust this sheet’s layout</summary>
 <label>Left column width<input id=col type=range min=30 max=70></label>
 <label>Top left height<input id=left type=range min=30 max=70></label>
@@ -35,7 +48,7 @@ section{min-width:0}
 <input id=zoom type=range min=1 step=.01 value=1>
 <div class=row style="flex-wrap:nowrap"><button id=center>Center</button><button id=rotate>↻ Rotate</button></div>
 <p id=quality></p><hr><button id=one>↓ Save this sheet</button><button id=remove>Remove photo</button></fieldset></aside></main>
-<footer>Local only · Export before closing this tab<span class=push>JPEG &nbsp; / &nbsp; 1800 × 1200 px &nbsp; / &nbsp; 300 PPI at 4 × 6″</span></footer>
+<footer>Local only · Keep your originals<span class=push>JPEG &nbsp; / &nbsp; 1800 × 1200 px &nbsp; / &nbsp; 300 PPI at 4 × 6″</span></footer>
 <div role=status id=status></div><p id=errors></p></div>
 <script>/* https://www.npmjs.com/package/fflate
 MIT License
@@ -419,8 +432,11 @@ function paint(a,img,c){
  c.drawImage(img,-a.w*s/2,-a.h*s/2,a.w*s,a.h*s);c.restore()
 }
 function draw(){
- ctx.fillStyle='white';ctx.fillRect(0,0,1800,1200)
- for(let a of (items.length?items:samples).slice(sheet()*4,sheet()*4+4))if(a.src||a.preview)paint(a,a.src||a.preview,ctx)
+ ctx.setTransform(.7,0,0,.7,0,0);ctx.fillStyle='white';ctx.fillRect(0,0,1800,1200)
+ for(let a of (items.length?items:samples).slice(sheet()*4,sheet()*4+4)){
+ const im=a.src||a.preview||$('list').children[a.i]?.firstChild
+ if(im&&(a.src||a.preview||im.naturalWidth))paint(a,im,ctx)
+ }
  let [x,y,w,h]=box(idx);ctx.strokeStyle='#ff7748';ctx.lineWidth=7;ctx.strokeRect(x+4,y+4,w-8,h-8)
  for(let k of keys)$(k).value=layout(sheet())[k]
 }
@@ -434,13 +450,34 @@ function resize(){
 }
 for(let k of keys)$(k).oninput=resize
 $('equal').onclick=()=>{for(let k of keys)$(k).value=50;resize()}
-async function previews(){
- for(let a of items)if(a.preview&&Math.floor(a.i/4)!==sheet()){a.preview.close();a.preview=null}
- for(let a of items.slice(sheet()*4,sheet()*4+4))if(!a.preview){
- let im=await decode(a.file),s=Math.min(1,1600/Math.max(a.w,a.h))
- a.preview=await createImageBitmap(im,{resizeWidth:Math.max(1,Math.round(a.w*s)),resizeHeight:Math.max(1,Math.round(a.h*s))});im.close()
- }
+let warmTimer,epoch=0
+const pending=new WeakMap()
+async function bitmap(a){
+ if(a.preview||!a.file)return
+ if(!pending.has(a))pending.set(a,(async()=>{
+ const im=await decode(a.file),s=Math.min(1,1152/Math.max(a.w,a.h))
+ try{
+ const pic=await createImageBitmap(im,{resizeWidth:Math.max(1,Math.round(a.w*s)),resizeHeight:Math.max(1,Math.round(a.h*s))})
+ if(items[a.i]===a&&Math.abs(Math.floor(a.i/4)-sheet())<=1)a.preview=pic
+ else pic.close()
+ }finally{im.close()}
+ })().finally(()=>pending.delete(a)))
+ return pending.get(a)
 }
+async function previews(){
+ const token=++epoch;clearTimeout(warmTimer)
+ for(const a of items)if(a.preview&&Math.abs(Math.floor(a.i/4)-sheet())>1){a.preview.close();a.preview=null}
+ const first=sheet()*4
+ for(let i=first;i<first+4;i+=2)await Promise.all(items.slice(i,i+2).map(async a=>{try{await bitmap(a)}catch{a.file=null;info()}}))
+ warmTimer=setTimeout(async()=>{
+ for(const j of [first+4,first-4])if(j>=0)for(const a of items.slice(j,j+4)){
+ if(token!==epoch)return
+ try{await bitmap(a)}catch{}
+ }
+ },300)
+}
+let frame
+function nextFrame(){if(!frame)frame=requestAnimationFrame(()=>{frame=null;render()})}
 function render(){
  const a=current(),[w,h,f]=dims(a),n=items.length
  draw()
@@ -456,7 +493,7 @@ function render(){
  for(let k of ['zip','one','remove'])$(k).disabled=!n||busy
  $('prev').disabled=busy||!n||!idx;$('next').disabled=busy||idx>=n-1
 }
-function lock(v){busy=v;$('pages').inert=v;drag=null;for(let k of ['controls','folder','add','drop','reset','one','remove','zip','prev','next'])$(k).disabled=v;if(!v)render()}
+function lock(v){busy=v;$('bar').inert=v;$('reconnect').inert=v;$('pages').inert=v;drag=null;for(let k of ['controls','folder','add','drop','reset','one','remove','zip','prev','next'])$(k).disabled=v;if(!v){render();info();schedule()}}
 function place(f){let a=current();a.mode=f?'fill':'fit';a.z=f?dims(a)[2]:1;a.x=a.y=0;render()}
 $('fit').onclick=()=>place(false);$('fill').onclick=()=>place(true)
 $('reset').onclick=()=>{init(current(),idx);render()}
@@ -465,9 +502,9 @@ $('center').onclick=()=>{current().x=current().y=0;render()}
 $('zoom').oninput=e=>{let a=current(),v=+e.target.value,f=dims(a)[2];a.mode='manual';a.z=Math.abs(v-f)<.005?f:v;render()}
 paper.onpointerdown=e=>{if(busy)return;let rect=paper.getBoundingClientRect(),px=1800*(e.clientX-rect.left)/rect.width,py=1200*(e.clientY-rect.top)/rect.height
  let target=(items.length?items:samples).find(a=>{let [x,y,w,h]=box(a.i);return Math.floor(a.i/4)===sheet()&&px>=x&&px<x+w&&py>=y&&py<y+h})
- if(!target)return;idx=target.i;rows(false);render();paper.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,current().x,current().y]}
+ if(!target)return;idx=target.i;schedule();rows(false);render();paper.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,current().x,current().y]}
 paper.onlostpointercapture=()=>drag=null
-paper.onpointermove=e=>{if(!drag||busy)return;let [x,y,u,v]=drag,s=1800/paper.getBoundingClientRect().width;current().x=u+(e.clientX-x)*s;current().y=v+(e.clientY-y)*s;render()}
+paper.onpointermove=e=>{if(!drag||busy)return;let [x,y,u,v]=drag,s=1800/paper.getBoundingClientRect().width;current().x=u+(e.clientX-x)*s;current().y=v+(e.clientY-y)*s;nextFrame();schedule()}
 async function decode(file){
  try{return await createImageBitmap(file)}catch(err){
  if(!/\.hei[cf]$/i.test(file.name))throw err
@@ -519,7 +556,7 @@ function pageNav(){
 function rows(rebuild=true){
  if(rebuild){
  $('list').replaceChildren()
- items.forEach((a,i)=>{let b=document.createElement('button'),t=document.createElement('span'),im=new Image();im.onload=()=>paintMini(Math.floor(i/4));im.src=a.thumb;t.textContent=a.file.name;b.title=a.file.name;b.append(im,t);b.onclick=()=>select(i);if(i===idx)b.className='sel';$('list').append(b)})
+ items.forEach((a,i)=>{let b=document.createElement('button'),t=document.createElement('span'),im=new Image();im.onload=()=>{paintMini(Math.floor(i/4));if(!a.file&&sheet()===Math.floor(i/4))draw()};im.src=a.thumb;t.textContent=a.meta.name;b.title=a.meta.name;b.append(im,t);b.onclick=()=>select(i);if(i===idx)b.className='sel';$('list').append(b)})
  buildStrip()
  }else{
  $('list').querySelector('.sel')?.classList.remove('sel')
@@ -537,11 +574,11 @@ async function select(i,remove=false){
 $('prev').onclick=()=>select(idx-1);$('next').onclick=()=>select(idx+1);$('remove').onclick=()=>select(idx,true)
 let pasted=0
 window.addEventListener('paste',e=>{
- const images=Array.from(e.clipboardData?.files||[]).filter(f=>f.type.startsWith('image/'))
+ if($('panel').open)return;const images=Array.from(e.clipboardData?.files||[]).filter(f=>f.type.startsWith('image/'))
  if(!images.length){$('status').textContent='Copy a screenshot or image first.';return}
  e.preventDefault()
  if(busy){$('status').textContent='Wait for processing to finish, then paste again.';return}
- add(images.map(f=>new File([f],'Screenshot '+(++pasted)+'.'+(f.type.split('/')[1]||'png'),{type:f.type})))
+ add(images.map(f=>{const shot=new File([f],'Screenshot '+(++pasted)+'.'+(f.type.split('/')[1]||'png'),{type:f.type});clips.add(shot);return shot}))
 })
 async function add(files){
  if(busy)return;const before=snapshot();lock(true);let start=items.length,bad=[];if(!start)layouts.length=0
@@ -551,7 +588,7 @@ async function add(files){
  $('status').textContent='Reading '+(i+1)+' of '+all.length
  try{let im=await decode(file),w=im.width,h=im.height,c=document.createElement('canvas')
  c.width=Math.max(1,Math.round(100*w/Math.max(w,h)));c.height=Math.max(1,Math.round(100*h/Math.max(w,h)));c.getContext('2d').drawImage(im,0,0,c.width,c.height)
- items.push(init({file,w,h,thumb:c.toDataURL()},items.length));im.close()
+ items.push(init({file,w,h,uid:crypto.randomUUID(),link:links.get(file),meta:metadata(file),clip:clips.has(file),thumb:c.toDataURL('image/jpeg',.65)},items.length));im.close()
  if(items.length===start+1)idx=start
  }catch(e){bad.push(file.name)}}
  if(items.length>start)remember(before);await previews();rows();$('status').textContent=all.length?'':'No supported photos found.'
@@ -568,12 +605,15 @@ async function tree(e){
 }
 window.ondragover=e=>{e.preventDefault();document.body.className='over'}
 window.ondragleave=()=>document.body.className=''
-window.ondrop=async e=>{e.preventDefault();document.body.className='';if(busy)return
+window.ondrop=async e=>{e.preventDefault();document.body.className='';if(busy||$('panel').open)return
  try{let entries=Array.from(e.dataTransfer.items,x=>x.webkitGetAsEntry?.()).filter(Boolean)
  await add(entries.length?(await Promise.all(entries.map(tree))).flat():e.dataTransfer.files)
  }catch(err){$('status').textContent='Use Open folder to select this folder.'}}
 function save(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function output(all){
+ if((all?items:items.slice(sheet()*4,sheet()*4+4)).some(a=>!a.file)){
+ $('status').textContent='Reconnect the missing originals before exporting.';$('reconnect').scrollIntoView({block:'center'});return
+ }
  lock(true)
  try{
  const c=document.createElement('canvas');c.width=1800;c.height=1200
@@ -604,7 +644,7 @@ function buttons(){
  $('redo').disabled=busy||!future.length
 }
 function remember(s){
- past.push(s);if(past.length>60)past.shift()
+ schedule();past.push(s);if(past.length>60)past.shift()
  future.length=0;buttons()
 }
 async function restore(from,to){
@@ -628,7 +668,7 @@ for(const id of ['reset','equal','rotate','center','fit','fill']){
 for(const id of [...keys,'zoom']){
  const el=$(id),run=el.oninput
  let sliding=false
- el.oninput=e=>{if(busy)return;if(!sliding)remember(snapshot());sliding=true;run(e)}
+ el.oninput=e=>{if(busy)return;if(!sliding)remember(snapshot());sliding=true;run(e);schedule()}
  el.onchange=el.onblur=()=>sliding=false
 }
 const move=paper.onpointermove
@@ -641,7 +681,7 @@ paper.onpointermove=e=>{
  }
 }
 window.addEventListener('keydown',e=>{
- const k=e.key.toLowerCase()
+ if($('panel').open)return;const k=e.key.toLowerCase()
  if(e.metaKey||e.ctrlKey){
  if(k==='z'||k==='y'){e.preventDefault();$(k==='y'||e.shiftKey?'redo':'undo').click()}
  return
@@ -654,4 +694,179 @@ window.addEventListener('keydown',e=>{
  if(k==='delete'||k==='backspace'){e.preventDefault();if(!e.repeat)$('remove').click()}
 })
 buttons()
+let db, project, dirty=false, timer, writing, loading=true, failed=false
+const sessionFiles=new Map()
+const links=new WeakMap(), clips=new WeakSet()
+const fresh=name=>({id:crypto.randomUUID(),name,rev:0})
+const request=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})
+const read=id=>request(db.transaction('projects').objectStore('projects').get(id))
+const message=s=>$('saved').textContent=s
+const sizeLabel=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'
+function info(){
+ const missing=items.filter(a=>!a.file)
+ $('reconnect').hidden=!missing.length
+ $('missing').textContent=missing.length+' originals needed · '+missing.slice(0,2).map(a=>a.meta.name).join(', ')+(missing.length>2?' …':'')
+ $('permit').hidden=!missing.some(a=>a.link)
+ $('projectName').textContent=project?.name||'Untitled'
+ $('projectName').title=$('projectName').textContent
+}
+function schedule(){
+ if(loading||!db||!project||(!items.length&&!project.rev&&!writing&&!dirty))return
+ dirty=true;message('Saving…');clearTimeout(timer);timer=setTimeout(flush,350)
+}
+function saveRecord(){
+ const photos=items.map(({file,preview, ...a})=>({...a,clipFile:a.clip?file:null}))
+ const bytes=photos.reduce((n,a)=>n+(a.clipFile?.size||0)+a.thumb.length+450,0)
+ const record={...project,rev:project.rev+1,photos,idx,layouts:layouts.map(l=>({...l})),bytes,updated:Date.now(),pasted}
+ return new Promise((ok,no)=>{
+ const tx=db.transaction(['projects','labels'],'readwrite'),s=tx.objectStore('projects')
+ const q=tx.objectStore('labels').get(record.id)
+ tx.oncomplete=()=>{project.rev=record.rev;ok()}
+ tx.onabort=()=>no(tx.error)
+ q.onsuccess=()=>{
+ if((q.result?.rev||0)!==project.rev){tx.abort();return}
+ try{s.put(record);tx.objectStore('labels').put({id:record.id,name:record.name,rev:record.rev,count:photos.length,bytes,updated:record.updated})}catch(e){tx.abort()}
+ }
+ })
+}
+async function flush(){
+ clearTimeout(timer)
+ while(writing)await writing
+ if(!dirty||!db)return !failed
+ dirty=false
+ writing=saveRecord().then(()=>{failed=false;if(!dirty)message('Saved locally ✓')}).catch(()=>{failed=true;message('Unsaved · Check storage or another open tab. Export before closing.')}).finally(()=>writing=null)
+ await writing
+ return dirty?flush():!failed
+}
+window.addEventListener('pagehide',()=>flush())
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
+window.addEventListener('beforeunload',e=>{if(dirty||writing||failed){flush();e.preventDefault();e.returnValue=''}})
+function frozen(v){
+ loading=true;lock(v);loading=v;$('projects').disabled=v||!db
+}
+async function openProject(id,name){
+ frozen(true)
+ try{
+ if(project?.rev)sessionFiles.set(project.id,new Map(items.filter(a=>!a.clip&&a.file).map(a=>[a.uid,a.file])))
+ const p=id?await read(id):null
+ if(id&&!p)throw Error('Missing project')
+ items.forEach(a=>a.preview?.close());items.length=0;layouts.length=0;past.length=future.length=0
+ project=p?{id:p.id,name:p.name,rev:p.rev}:fresh(name||'Untitled')
+ pasted=p?.pasted||0;idx=p?.idx||0
+ if(p){
+ layouts.push(...p.layouts)
+ for(const {clipFile,...a} of p.photos)items.push({...a,file:clipFile||sessionFiles.get(id)?.get(a.uid)})
+ await reconnectHandles(false)
+ }
+ $('status').textContent=$('errors').textContent=''
+ rows();info();await previews()
+ message(p?'Saved locally ✓':'Autosave on')
+ localStorage.setItem('fourfold.active',project.id)
+ }finally{frozen(false);buttons()}
+}
+async function start(){
+ frozen(true)
+ try{
+ const q=indexedDB.open('fourfold.projects',1)
+ q.onupgradeneeded=()=>{for(const k of ['projects','labels'])q.result.createObjectStore(k,{keyPath:'id'})}
+ db=await request(q)
+ const id=localStorage.getItem('fourfold.active')
+ await openProject(id&&await request(db.transaction('labels').objectStore('labels').get(id))?id:null)
+ }catch(e){db=null;message('Session only · Storage unavailable. Export before closing.');frozen(false)}
+}
+async function manager(){
+ if(busy||!db)return
+ await flush()
+ const labels=await request(db.transaction('labels').objectStore('labels').getAll())
+ const list=$('library');list.replaceChildren()
+ let total=0
+ for(const p of labels.sort((a,b)=>b.updated-a.updated)){
+ total+=p.bytes
+ const row=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button')
+ row.className='row';open.textContent=p.name+' · '+p.count+' photos · ~'+sizeLabel(p.bytes);del.textContent='Delete'
+ open.className=p.id===project.id?'sel':'';open.disabled=p.id===project.id
+ open.onclick=async()=>{if(!await flush())return;$('panel').close();await openProject(p.id)}
+ del.onclick=()=>erase(p);row.append(open,del);list.append(row)
+ }
+ $('total').textContent=labels.length+' projects · ~'+sizeLabel(total)+' stored here'
+ $('clear').disabled=!labels.length
+ $('panel').showModal()
+}
+async function erase(p){
+ const active=!p||p.id===project.id
+ if(!confirm('Delete '+(p?'“'+p.name+'”':'ALL Fourfold projects in this browser')+'? Saved edits and pasted screenshots will be permanently removed. Original files on disk stay untouched.'))return
+ if(writing)await writing
+ if(active){clearTimeout(timer);dirty=failed=false}
+ const tx=db.transaction(['projects','labels'],'readwrite')
+ for(const k of ['projects','labels'])p?tx.objectStore(k).delete(p.id):tx.objectStore(k).clear()
+ tx.oncomplete=async()=>{if(active){project=null;await openProject(null)}if(p)sessionFiles.delete(p.id);else sessionFiles.clear();await manager()}
+ tx.onabort=()=>alert('Unable to delete. Check browser storage.')
+}
+$('projects').onclick=manager
+$('clear').onclick=()=>erase(null)
+$('close').onclick=()=>$('panel').close()
+for(const k of ['new','rename'])$(k).onclick=async()=>{
+ const name=prompt('Project name',k==='new'?'':project.name)?.trim()
+ if(!name||!await flush())return
+ $('panel').close()
+ if(k==='new')await openProject(null,name)
+ project.name=name;info();dirty=true;await flush()
+}
+function metadata(f){return {name:f.name,size:f.size,time:f.lastModified,path:links.get(f)?.path||f.webkitRelativePath||''}}
+function same(a,f){return a.meta.name===f.name&&a.meta.size===f.size&&a.meta.time===f.lastModified}
+async function reconnectHandles(ask){
+ const allowed=new Map()
+ for(const a of items){
+ if(a.file||!a.link)continue
+ try{
+ const {root,path}=a.link
+ if(!allowed.has(root))allowed.set(root,await (ask?root.requestPermission({mode:'read'}):root.queryPermission({mode:'read'}))==='granted')
+ if(!allowed.get(root))continue
+ const parts=path.split('/'),name=parts.pop();let folder=root
+ for(const part of parts)folder=await folder.getDirectoryHandle(part)
+ const f=await (await folder.getFileHandle(name)).getFile()
+ if(same(a,f))a.file=f
+ }catch{}
+ }
+}
+async function walk(root,dir=root,prefix=''){
+ let out=[]
+ for await(const [name,h] of dir.entries()){
+ if(name.startsWith('.'))continue
+ if(h.kind==='directory'){out.push(...await walk(root,h,prefix+name+'/'));continue}
+ if(!/\.(jpe?g|png|hei[cf]|webp|avif|bmp|jfif)$/i.test(name))continue
+ const f=await h.getFile();links.set(f,{root,path:prefix+name});out.push(f)
+ }
+ return out
+}
+async function relink(files){
+ if(busy)return
+ lock(true)
+ try{
+ if(!files)await reconnectHandles(true)
+ else for(const a of items){
+ if(a.file)continue
+ const matches=files.filter(f=>same(a,f))
+ const f=matches.length===1?matches[0]:matches.find(f=>metadata(f).path===a.meta.path&&a.meta.path)
+ if(f){a.file=f;a.link=links.get(f);a.meta=metadata(f)}
+ }
+ past.length=future.length=0;info();rows();await previews()
+ $('status').textContent=items.some(a=>!a.file)?'Some originals are still missing. Select the unchanged files or another source folder.':'Originals connected.'
+ }finally{lock(false);buttons()}
+}
+async function pick(recover){
+ if(!window.showDirectoryPicker)return $(recover?'sourceDir':'dir').click()
+ try{
+ const root=await showDirectoryPicker({mode:'read'})
+ lock(true);let files
+ try{files=await walk(root)}finally{lock(false)}
+ if(recover)await relink(files);else await add(files)
+ }catch(e){if(e.name!=='AbortError')$(recover?'sourceDir':'dir').click()}
+}
+$('folder').onclick=()=>pick(false)
+$('permit').onclick=()=>relink(null)
+$('chooseDir').onclick=()=>pick(true)
+$('chooseFiles').onclick=()=>$('sourceFiles').click()
+for(const k of ['sourceFiles','sourceDir'])$(k).onchange=e=>{relink([...e.target.files]);e.target.value=''}
+start()
 </script></html>
