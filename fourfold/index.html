@@ -1,6 +1,17 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Fourfold — Photo prints</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#252b28;font:14px system-ui;--green:#165744;--line:#dfdfd8}header,footer,.row{display:flex;align-items:center;gap:10px}header,footer{padding:20px 4vw}header{background:white;border-bottom:1px solid var(--line)}b{font-size:21px;letter-spacing:-1px}i{background:#ed7046;width:29px;height:29px;border-radius:8px;display:grid;place-items:center;transform:rotate(-8deg)}i:after{content:'';width:13px;height:13px;border:3px solid white;border-radius:3px}.push{margin-left:auto}button,select{border:1px solid var(--line);background:white;border-radius:9px;padding:11px 15px;font:600 13px system-ui;color:inherit;cursor:pointer}button:hover{border-color:#165744}button:disabled{opacity:.48;cursor:default}.main{background:var(--green);color:white;border-color:transparent}.wrap{margin:32px auto 0;width:92%;max-width:1340px}h1{font:normal 37px Georgia;letter-spacing:-1.5px;margin:0}main{display:grid;grid-template-columns:235px 1fr 275px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:white;margin-top:21px}aside{padding:22px 17px}h2{font-size:15px;margin:0}small,p,footer{color:#656e69;font-size:13px;line-height:1.55}section{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:25px 10px;background:radial-gradient(#d2d5cd 0.8px,transparent 1px) 0 0/15px 15px,#eeefe9}canvas{width:min(45vw,720px);background:white;box-shadow:0 8px 22px #263d3420,0 1px 4px #263d3420;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#drop{display:block;width:100%;border:1.5px dashed #abbcb3;background:#f5f8f5;padding:25px 4px;margin:20px 0 10px;color:var(--green)}#list{overflow:auto;max-height:390px}#list button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:6px;margin-top:5px;border-color:transparent}#list img{width:45px;height:45px;object-fit:contain;background:white;border-radius:4px}span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sel,#list .sel{background:#e4f1e9;color:var(--green);border-color:#84ae99}hr{border:none;border-top:1px solid var(--line);margin:23px 0}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset button{width:100%;margin-top:9px;text-align:left}input[type=range]{width:100%;accent-color:var(--green);margin:16px 0}label{font-size:13px;font-weight:600}#status{color:#964825;white-space:pre-line}#quality{background:#f5f5ef;padding:12px;border-radius:9px}footer{padding:14px 0}#nav button{padding:5px 12px;font-size:17px}.over main{outline:3px dashed var(--green)}@media(max-width:900px){main{grid-template-columns:1fr}canvas{width:90vw}header,.row,footer{flex-wrap:wrap}#list{max-height:142px}h1{font-size:30px}#drop{padding:12px}aside{padding:15px}}
+
+section{min-width:0}
+#pages{width:min(45vw,720px)}
+#pages .row,#nav{justify-content:center}
+#pages .row>*{padding:9px 11px}
+#strip{position:relative;display:flex;gap:7px;overflow-x:auto;padding:10px 0 4px}
+#strip button{flex:none;padding:4px;font-size:11px}
+#strip canvas{display:block;width:84px;height:56px;box-shadow:none;margin-bottom:4px;cursor:pointer}
+#strip [aria-current]{background:var(--green);color:white}
+#pages small{display:block;text-align:center}
+@media(max-width:900px){#pages{width:90vw}#pages .row>*{padding:8px 5px;font-size:12px}}
 </style>
 <header><i></i><b>Fourfold</b><button id=undo class=push title="⌘Z / Ctrl+Z">↶ Undo</button><button id=redo title="⌘Shift+Z / Ctrl+Shift+Z">↷ Redo</button><button id=folder>Open folder</button><button id=add>＋ Add photos</button><button id=zip class=main disabled>↓ Export all</button></header>
 <div class=wrap><div class=row><h1>Photo prints</h1><small class=push>4 × 6″ paper &nbsp; / &nbsp; 4 photos per print</small></div>
@@ -8,8 +19,11 @@
 <input type=file hidden multiple id=files accept="image/*,.heic,.heif"><input type=file hidden multiple webkitdirectory id=dir>
 <button id=drop>＋<br><br>Drop photos or a folder<br><small>Click to browse or paste<br>⌘V / Ctrl+V</small></button>
 <small>JPEG · PNG · HEIC · WebP</small><div id=list></div></aside>
-<section><div class=row id=nav><button id=prev>‹</button><small id=position>Sample print</small><button id=next>›</button></div>
-<canvas id=paper width=1800 height=1200 aria-label="Print preview"></canvas><small id=hint>Select a photo to edit</small><details style="width:90%;max-width:420px"><summary style="cursor:pointer">Adjust this sheet’s layout</summary>
+<section><nav id=pages aria-label="Sheet navigation" hidden>
+<div class=row><button id=back>← Previous</button><select aria-label="Jump to sheet" id=jump></select><button id=forward>Next →</button></div>
+<div id=strip></div><small>Shift + ← / → to change sheets</small></nav>
+<canvas id=paper width=1800 height=1200 aria-label="Print preview"></canvas><div class=row id=nav><button title="Previous photo" id=prev>‹</button><small id=position>Sample print</small><button title="Next photo" id=next>›</button></div>
+<small id=hint>Select a photo to edit</small><details style="width:90%;max-width:420px"><summary style="cursor:pointer">Adjust this sheet’s layout</summary>
 <label>Left column width<input id=col type=range min=30 max=70></label>
 <label>Top left height<input id=left type=range min=30 max=70></label>
 <label>Top right height<input id=right type=range min=30 max=70></label>
@@ -436,13 +450,13 @@ function render(){
  $('desc').textContent=a.z===1?'The full photo stays visible. Extra space is white.':a.z>=f?'The photo covers the frame. Drag to adjust the crop.':'Partial crop with white space.'
  let ppi=Math.floor(300/(dims(a)[3]*a.z))
  $('quality').textContent=n?(ppi<300?'Lower detail · '+ppi+' source PPI':'Full detail · 300 PPI'):'Try the controls on this sample.'
- $('count').textContent=n;$('position').textContent=n?'Sheet '+(sheet()+1)+' of '+Math.ceil(n/4)+' · Photo '+(idx+1):'Sample sheet'
+ pageNav();$('count').textContent=n;$('position').textContent=n?'Photo '+(idx+1)+' of '+n:'Sample sheet'
  $('hint').textContent='Select and drag a photo · Orange outline won’t print'
  $('zip').textContent=n?'↓ Export all ('+Math.ceil(n/4)+')':'↓ Export all'
  for(let k of ['zip','one','remove'])$(k).disabled=!n||busy
  $('prev').disabled=busy||!n||!idx;$('next').disabled=busy||idx>=n-1
 }
-function lock(v){busy=v;drag=null;for(let k of ['controls','folder','add','drop','reset','one','remove','zip','prev','next'])$(k).disabled=v;if(!v)render()}
+function lock(v){busy=v;$('pages').inert=v;drag=null;for(let k of ['controls','folder','add','drop','reset','one','remove','zip','prev','next'])$(k).disabled=v;if(!v)render()}
 function place(f){let a=current();a.mode=f?'fill':'fit';a.z=f?dims(a)[2]:1;a.x=a.y=0;render()}
 $('fit').onclick=()=>place(false);$('fill').onclick=()=>place(true)
 $('reset').onclick=()=>{init(current(),idx);render()}
@@ -451,7 +465,7 @@ $('center').onclick=()=>{current().x=current().y=0;render()}
 $('zoom').oninput=e=>{let a=current(),v=+e.target.value,f=dims(a)[2];a.mode='manual';a.z=Math.abs(v-f)<.005?f:v;render()}
 paper.onpointerdown=e=>{if(busy)return;let rect=paper.getBoundingClientRect(),px=1800*(e.clientX-rect.left)/rect.width,py=1200*(e.clientY-rect.top)/rect.height
  let target=(items.length?items:samples).find(a=>{let [x,y,w,h]=box(a.i);return Math.floor(a.i/4)===sheet()&&px>=x&&px<x+w&&py>=y&&py<y+h})
- if(!target)return;idx=target.i;rows();render();paper.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,current().x,current().y]}
+ if(!target)return;idx=target.i;rows(false);render();paper.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,current().x,current().y]}
 paper.onlostpointercapture=()=>drag=null
 paper.onpointermove=e=>{if(!drag||busy)return;let [x,y,u,v]=drag,s=1800/paper.getBoundingClientRect().width;current().x=u+(e.clientX-x)*s;current().y=v+(e.clientY-y)*s;render()}
 async function decode(file){
@@ -459,16 +473,65 @@ async function decode(file){
  if(!/\.hei[cf]$/i.test(file.name))throw err
  return createImageBitmap(await HeicTo({blob:file,type:'image/png'}))
  }}
-function rows(){
+const strip=$('strip')
+function jump(page){
+ if(busy||page<0||page>=Math.ceil(items.length/4)||page===sheet())return
+ select(page*4)
+}
+$('back').onclick=()=>jump(sheet()-1)
+$('forward').onclick=()=>jump(sheet()+1)
+$('jump').onchange=e=>{jump(+e.target.value);e.target.blur()}
+function paintMini(i){
+ const c=strip.children[i]?.firstChild
+ if(!c)return
+ const g=c.getContext('2d')
+ g.setTransform(.1,0,0,.1,0,0);g.fillStyle='white';g.fillRect(0,0,1800,1200)
+ for(let j=i*4;j<Math.min(items.length,i*4+4);j++){
+   const im=$('list').children[j]?.firstChild
+   if(im?.naturalWidth)paint({...items[j]},im,g)
+ }
+}
+function buildStrip(){
+ strip.replaceChildren();$('jump').replaceChildren()
+ for(let i=0;i<Math.ceil(items.length/4);i++){
+  const b=document.createElement('button'),c=document.createElement('canvas')
+  c.width=180;c.height=120
+  b.append(c,'Sheet '+(i+1));b.onclick=()=>jump(i);strip.append(b)
+  $('jump').add(new Option('Sheet '+(i+1)+' of '+Math.ceil(items.length/4),i))
+  paintMini(i)
+ }
+}
+function pageNav(){
+ const n=Math.ceil(items.length/4),i=sheet()
+ $('pages').hidden=!n
+ $('back').disabled=!i;$('forward').disabled=i>=n-1
+ $('jump').value=i
+ const tab=strip.children[i]
+ if(!tab)return
+ if(!tab.hasAttribute('aria-current')){
+  strip.querySelector('[aria-current]')?.removeAttribute('aria-current')
+  tab.setAttribute('aria-current','page')
+  strip.scrollLeft=tab.offsetLeft-(strip.clientWidth-tab.offsetWidth)/2
+ }
+ paintMini(i)
+}
+
+function rows(rebuild=true){
+ if(rebuild){
  $('list').replaceChildren()
- items.forEach((a,i)=>{let b=document.createElement('button'),t=document.createElement('span'),im=new Image();im.src=a.thumb;t.textContent=a.file.name;b.title=a.file.name;b.append(im,t);b.onclick=()=>select(i);if(i===idx)b.className='sel';$('list').append(b)})
- $('list').querySelector('.sel')?.scrollIntoView({block:'nearest'})
+ items.forEach((a,i)=>{let b=document.createElement('button'),t=document.createElement('span'),im=new Image();im.onload=()=>paintMini(Math.floor(i/4));im.src=a.thumb;t.textContent=a.file.name;b.title=a.file.name;b.append(im,t);b.onclick=()=>select(i);if(i===idx)b.className='sel';$('list').append(b)})
+ buildStrip()
+ }else{
+ $('list').querySelector('.sel')?.classList.remove('sel')
+ $('list').children[idx]?.classList.add('sel')
+ }
+ const list=$('list'),el=list.querySelector('.sel');if(el)list.scrollTop+=el.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2+el.offsetHeight/2
 }
 async function select(i,remove=false){
  if(busy)return;lock(true)
  try{
  if(remove){remember(snapshot());items[idx].preview?.close();items.splice(idx,1);items.forEach((a,j)=>{a.i=j;if(a.mode==='fill')a.z=dims(a)[2]});i=Math.max(0,Math.min(idx,items.length-1))}
- idx=i;await previews();rows()
+ idx=i;await previews();rows(remove)
  }catch(e){$('status').textContent='Could not reopen photo. Try adding it again.'}finally{lock(false);buttons()}
 }
 $('prev').onclick=()=>select(idx-1);$('next').onclick=()=>select(idx+1);$('remove').onclick=()=>select(idx,true)
@@ -584,6 +647,9 @@ window.addEventListener('keydown',e=>{
  return
  }
  if(busy||!items.length||e.target.matches('input,textarea,select'))return
+ if(e.target.matches('select'))return
+ if(k==='pageup'||k==='pagedown'||(e.shiftKey&&(k==='arrowleft'||k==='arrowright'))){
+ e.preventDefault();jump(sheet()+(k==='pageup'||k==='arrowleft'?-1:1));return}
  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();$(k==='arrowleft'?'prev':'next').click()}
  if(k==='delete'||k==='backspace'){e.preventDefault();if(!e.repeat)$('remove').click()}
 })
